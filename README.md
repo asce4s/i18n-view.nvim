@@ -13,10 +13,11 @@ A Neovim plugin that displays inline translations for React i18n keys using virt
 ## Features
 
 - 🌐 **Inline Translation Preview**: See translations directly in your code
+- 🎯 **Auto Path Detection**: Automatically finds your locale files - zero configuration needed!
 - 🚀 **High Performance**: JSON caching, debounced updates, visible-lines-only processing
 - 🎨 **Customizable**: Colors, prefix, patterns, debounce timing
 - 🔄 **Dynamic Locale Switching**: Change locales on the fly
-- 📦 **Multi-Framework Support**: React i18next, Vue i18n, and more
+- 📦 **Multi-Framework Support**: React i18next, Vue i18n, Svelte, and more
 - 🔧 **Flexible Patterns**: With/without namespace, Trans components, pluralization
 - 🎯 **Smart Truncation**: Handles long translations and Unicode properly
 - 🔢 **Advanced Key Formats**: Supports numbers, nested paths, special characters
@@ -65,23 +66,49 @@ use {
 
 ## File Structure
 
-Your translation files should be structured like this:
+### Automatic Path Detection 🎯
+
+The plugin can **automatically detect** your locale file location! It searches common i18n directory patterns:
 
 ```
 project/
-├── public/
-│   └── locales/
-│       ├── en/
-│       │   ├── common.json
-│       │   ├── home.json
-│       │   └── auth.json
-│       ├── es/
-│       │   ├── common.json
-│       │   ├── home.json
-│       │   └── auth.json
-│       └── fr/
-│           └── ...
+├── public/locales/    ← Automatically detected
+├── locales/           ← Automatically detected
+├── i18n/              ← Automatically detected
+├── src/locales/       ← Automatically detected
+└── ... and 10+ more patterns
 ```
+
+> 📖 **[Learn more about Auto-Detection](AUTO_DETECTION.md)** - Detailed guide on how auto-detection works
+
+Each locale directory should contain language subdirectories with JSON files:
+
+```
+public/locales/
+├── en/
+│   ├── common.json
+│   ├── home.json
+│   └── auth.json
+├── es/
+│   ├── common.json
+│   ├── home.json
+│   └── auth.json
+└── fr/
+    └── ...
+```
+
+### Manual Path Configuration
+
+You can also specify a custom path:
+
+```lua
+require("i18n-view").setup({
+  path = "custom/path/to/locales",
+  auto_detect_path = false,  -- Disable auto-detection
+})
+```
+
+### Translation File Example
 
 Example translation file (`public/locales/en/common.json`):
 
@@ -310,7 +337,8 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
 {
     enabled = true,              -- Enable plugin on startup
     locale = "en",               -- Default locale
-    path = "public/locales",     -- Base path to locale files
+    path = "public/locales",     -- Base path to locale files (or leave empty for auto-detection)
+    auto_detect_path = true,     -- Automatically detect locale paths in project
     default_namespace = "common", -- Default namespace when not specified
     prefix = "🌐 ",             -- Prefix for virtual text
     verbose = false,             -- Show error messages
@@ -320,6 +348,24 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
     highlight = {
         fg = "#a9b1d6",         -- Foreground color
         bg = "#1a1b26",         -- Background color
+    },
+    -- Auto-detection search paths (used when auto_detect_path is true)
+    search_paths = {
+        "public/locales",
+        "locales",
+        "locale",
+        "translations",
+        "i18n",
+        "lang",
+        "languages",
+        "src/locales",
+        "src/locale",
+        "src/i18n",
+        "src/translations",
+        "assets/i18n",
+        "assets/locales",
+        "resources/i18n",
+        "resources/locales",
     },
     -- Advanced: Custom patterns (Lua patterns)
     -- The plugin includes comprehensive default patterns for:
@@ -337,12 +383,13 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
 
 ## How It Works
 
-1. **On CursorHold**: Scans visible lines for i18n patterns
-2. **Pattern Matching**: Extracts file name and key path (e.g., `common:buttons.submit`)
-3. **JSON Loading**: Loads translation file from `{path}/{locale}/{file}.json`
-4. **Caching**: Caches loaded JSON files for performance
-5. **Virtual Text**: Displays translation as virtual text overlay
-6. **On CursorMove**: Clears overlays to avoid clutter
+1. **Path Detection**: Automatically finds locale directories in your project (or uses configured path)
+2. **On CursorHold**: Scans visible lines for i18n patterns
+3. **Pattern Matching**: Extracts file name and key path (e.g., `common:buttons.submit`)
+4. **File Resolution**: Tries multiple locale paths until file is found
+5. **JSON Loading**: Loads and caches translation file
+6. **Virtual Text**: Displays translation as virtual text overlay
+7. **Smart Caching**: Caches both JSON data and resolved file paths
 
 ## Performance
 
@@ -353,14 +400,38 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
 
 ## Troubleshooting
 
+### Check Detected Paths
+
+Run `:I18nStatus` to see which locale paths were auto-detected:
+
+```
+i18n-view Status:
+  Enabled: true
+  Locale: en
+  Configured Path: public/locales
+  Auto-detect: true
+  Cache entries: 3
+  Resolved paths: 2
+  Detected locale paths:
+    1. public/locales
+    2. src/i18n
+```
+
 ### Virtual text not showing?
 
-1. **Enable verbose mode**: `:I18nVerbose` to see error messages
-2. **Check status**: `:I18nStatus` to verify configuration
-3. **Verify file path**: Make sure `path` points to your locale folder
-4. **Check locale**: `:I18nLocale en` to set correct locale
-5. **Test pattern**: Make sure your code matches a supported pattern
-6. **Hover longer**: Wait for `updatetime` (default 4000ms = 4s)
+1. **Check detected paths**: Run `:I18nStatus` to verify locale paths were found
+2. **Enable verbose mode**: `:I18nVerbose` to see detailed error messages
+3. **Force path detection**: Run `:I18nReload` to re-scan for locale directories
+4. **Manual configuration**: If auto-detection fails, set path manually:
+   ```lua
+   require("i18n-view").setup({
+     path = "your/locale/path",
+     auto_detect_path = false,
+   })
+   ```
+5. **Check locale**: `:I18nLocale en` to set correct locale
+6. **Test pattern**: Make sure your code matches a supported pattern
+7. **Hover longer**: Wait for `updatetime` (default 4000ms = 4s)
    - Reduce it: `:set updatetime=500` in your config
 
 ### Translations not updating?

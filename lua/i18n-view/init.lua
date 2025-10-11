@@ -8,7 +8,25 @@ local uv = vim.loop
 M.config = {
 	enabled = true,
 	locale = "en",
-	path = "public/locales", -- base folder relative to cwd or absolute
+	path = "public/locales", -- base folder relative to cwd or absolute (can be nil for auto-detection)
+	auto_detect_path = true, -- automatically detect locale paths if path is not set
+	search_paths = { -- common locale directory patterns to search (used when auto_detect_path is true)
+		"public/locales",
+		"locales",
+		"locale",
+		"translations",
+		"i18n",
+		"lang",
+		"languages",
+		"src/locales",
+		"src/locale",
+		"src/i18n",
+		"src/translations",
+		"assets/i18n",
+		"assets/locales",
+		"resources/i18n",
+		"resources/locales",
+	},
 	highlight = {
 		fg = "#a9b1d6",
 		bg = "#1a1b26",
@@ -110,6 +128,8 @@ M.config = {
 M.cache = {}
 M.timer = nil
 M.last_draw = { bufnr = nil, line = nil, tick = nil } -- Track last draw to avoid redundant redraws
+M.detected_paths = nil -- Cache for detected locale paths
+M.resolved_file_paths = {} -- Cache for resolved file paths
 
 -- ========== Helper functions ========== --
 
@@ -123,6 +143,97 @@ local function log_debug(message)
 	if M.config.verbose then
 		vim.notify("i18n-view: " .. message, vim.log.levels.INFO)
 	end
+end
+
+-- Detect available locale paths in the project
+local function detect_locale_paths()
+	if M.detected_paths then
+		return M.detected_paths
+	end
+	
+	local cwd = vim.fn.getcwd()
+	local found_paths = {}
+	
+	for _, search_path in ipairs(M.config.search_paths) do
+		local full_path = cwd .. "/" .. search_path
+		-- Check if directory exists by trying to read it
+		local handle = uv.fs_scandir(full_path)
+		if handle then
+			-- Check if it has locale subdirectories
+			while true do
+				local name, type = uv.fs_scandir_next(handle)
+				if not name then break end
+				
+				if type == "directory" then
+					-- Check if this subdirectory contains .json files
+					local locale_handle = uv.fs_scandir(full_path .. "/" .. name)
+					if locale_handle then
+						while true do
+							local file_name, file_type = uv.fs_scandir_next(locale_handle)
+							if not file_name then break end
+							
+							if file_name:match("%.json$") then
+								-- Found a valid locale directory structure
+								table.insert(found_paths, search_path)
+								log_debug(string.format("Detected locale path: %s", search_path))
+								break
+							end
+						end
+					end
+					
+					if #found_paths > 0 and found_paths[#found_paths] == search_path then
+						break -- Already added this path
+					end
+				end
+			end
+		end
+	end
+	
+	if #found_paths == 0 then
+		log_error("No locale paths detected. Using configured path.")
+		found_paths = { M.config.path }
+	end
+	
+	M.detected_paths = found_paths
+	return found_paths
+end
+
+-- Resolve file path by trying multiple locale directories
+local function resolve_file_path(file)
+	local cache_key = M.config.locale .. ":" .. file
+	
+	-- Check cache first
+	if M.resolved_file_paths[cache_key] then
+		return M.resolved_file_paths[cache_key]
+	end
+	
+	local paths_to_try = {}
+	
+	-- If auto_detect_path is enabled and path is not explicitly set, detect paths
+	if M.config.auto_detect_path and (not M.config.path or M.config.path == "") then
+		paths_to_try = detect_locale_paths()
+	else
+		-- Use configured path
+		paths_to_try = { M.config.path }
+	end
+	
+	-- Try each path
+	for _, base_path in ipairs(paths_to_try) do
+		local locale_path = string.format("%s/%s/%s.json", base_path, M.config.locale, file)
+		
+		-- Check if file exists
+		local stat = uv.fs_stat(locale_path)
+		if stat and stat.type == "file" then
+			M.resolved_file_paths[cache_key] = locale_path
+			log_debug(string.format("Resolved %s to %s", file, locale_path))
+			return locale_path
+		end
+	end
+	
+	-- File not found in any path
+	local locale_path = string.format("%s/%s/%s.json", paths_to_try[1] or M.config.path, M.config.locale, file)
+	log_debug(string.format("File not found: %s", locale_path))
+	return locale_path -- Return first path even if not found (for error messages)
 end
 
 -- Synchronous JSON reader with error handling
@@ -188,7 +299,6 @@ end
 
 -- Get translation data with caching (sync version)
 local function get_translation_data_sync(file)
-	local locale_path = string.format("%s/%s/%s.json", M.config.path, M.config.locale, file)
 	local cache_key = M.config.locale .. ":" .. file
 
 	-- Return cached data if available
@@ -196,6 +306,9 @@ local function get_translation_data_sync(file)
 		return M.cache[cache_key]
 	end
 
+	-- Resolve the file path (may try multiple locations)
+	local locale_path = resolve_file_path(file)
+	
 	-- Load and cache
 	local data = read_json_sync(locale_path)
 	if data and M.config.cache_enabled then
@@ -206,7 +319,6 @@ end
 
 -- Get translation data with caching (async version)
 local function get_translation_data_async(file, callback)
-	local locale_path = string.format("%s/%s/%s.json", M.config.path, M.config.locale, file)
 	local cache_key = M.config.locale .. ":" .. file
 
 	-- Return cached data if available
@@ -217,6 +329,9 @@ local function get_translation_data_async(file, callback)
 		return
 	end
 
+	-- Resolve the file path (may try multiple locations)
+	local locale_path = resolve_file_path(file)
+	
 	-- Async loading with vim.schedule for safety
 	read_json_async(locale_path, function(data)
 		if data and M.config.cache_enabled then
@@ -1031,6 +1146,7 @@ end
 function M.set_locale(locale)
 	M.config.locale = locale
 	M.cache = {} -- Clear cache when locale changes
+	M.resolved_file_paths = {} -- Clear resolved paths when locale changes
 	M.last_draw = { bufnr = nil, line = nil, tick = nil }
 	vim.notify("i18n-view locale: " .. locale, vim.log.levels.INFO)
 	if M.config.enabled then
@@ -1040,6 +1156,8 @@ end
 
 function M.reload()
 	M.cache = {} -- Clear cache
+	M.detected_paths = nil -- Clear detected paths cache
+	M.resolved_file_paths = {} -- Clear resolved file paths cache
 	M.last_draw = { bufnr = nil, line = nil, tick = nil }
 	if M.config.enabled then
 		draw_overlay_debounced(0)
@@ -1060,6 +1178,8 @@ end
 
 function M.clear_cache()
 	M.cache = {}
+	M.detected_paths = nil
+	M.resolved_file_paths = {}
 	M.last_draw = { bufnr = nil, line = nil, tick = nil }
 	vim.notify("i18n-view: Cache cleared", vim.log.levels.INFO)
 end
@@ -1075,17 +1195,35 @@ function M.status()
 	for _ in pairs(M.cache) do
 		cache_size = cache_size + 1
 	end
+	
+	local resolved_paths_count = 0
+	for _ in pairs(M.resolved_file_paths) do
+		resolved_paths_count = resolved_paths_count + 1
+	end
 
 	local lines = {
 		"i18n-view Status:",
 		"  Enabled: " .. tostring(M.config.enabled),
 		"  Locale: " .. M.config.locale,
-		"  Path: " .. M.config.path,
+		"  Configured Path: " .. (M.config.path or "not set"),
+		"  Auto-detect: " .. tostring(M.config.auto_detect_path),
 		"  Cache entries: " .. cache_size,
+		"  Resolved paths: " .. resolved_paths_count,
 		"  Verbose: " .. tostring(M.config.verbose),
 		"  Debounce: " .. M.config.debounce_ms .. "ms",
 		"  Max text length: " .. M.config.max_text_length,
+		"  Default namespace: " .. M.config.default_namespace,
 	}
+	
+	-- Show detected paths if available
+	if M.detected_paths and #M.detected_paths > 0 then
+		table.insert(lines, "  Detected locale paths:")
+		for i, path in ipairs(M.detected_paths) do
+			table.insert(lines, "    " .. i .. ". " .. path)
+		end
+	elseif M.config.auto_detect_path then
+		table.insert(lines, "  Detected paths: (not yet scanned)")
+	end
 
 	vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO)
 end
