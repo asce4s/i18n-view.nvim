@@ -1,0 +1,234 @@
+*i18n-view.nvim*  Inline i18n translation preview for React
+
+Author: Supun
+License: MIT
+Repository: https://github.com/yourusername/i18n-view.nvim
+
+==============================================================================
+CONTENTS                                              *i18n-view-contents*
+
+1. Introduction ................................... |i18n-view-introduction|
+2. Features ....................................... |i18n-view-features|
+3. Installation ................................... |i18n-view-installation|
+4. Configuration .................................. |i18n-view-configuration|
+5. Commands ....................................... |i18n-view-commands|
+6. Usage .......................................... |i18n-view-usage|
+7. Troubleshooting ................................ |i18n-view-troubleshooting|
+
+==============================================================================
+1. INTRODUCTION                                   *i18n-view-introduction*
+
+i18n-view.nvim displays inline translations for React i18n translation keys
+using virtual text overlays. It helps you see what translation text will
+actually display without leaving your code editor.
+
+==============================================================================
+2. FEATURES                                          *i18n-view-features*
+
+• Inline translation preview with virtual text
+• Support for single-line and multi-line patterns
+• High performance with JSON caching
+• Unicode and emoji support
+• Multi-locale support with easy switching
+• Customizable appearance and behavior
+• React i18n patterns: t(), i18n.t(), JSX expressions
+
+==============================================================================
+3. INSTALLATION                                   *i18n-view-installation*
+
+Using lazy.nvim: >
+    {
+      "yourusername/i18n-view.nvim",
+      config = function()
+        require("i18n-view").setup({
+          locale = "en",
+          path = "public/locales",
+        })
+      end
+    }
+<
+
+Using packer.nvim: >
+    use {
+      "yourusername/i18n-view.nvim",
+      config = function()
+        require("i18n-view").setup()
+      end
+    }
+<
+
+==============================================================================
+4. CONFIGURATION                                  *i18n-view-configuration*
+
+Setup options and their defaults: >
+    require("i18n-view").setup({
+      enabled = true,              -- Enable plugin on startup
+      locale = "en",               -- Default locale
+      path = "public/locales",     -- Path to translation files
+      prefix = "🌐 ",             -- Prefix for virtual text
+      verbose = false,             -- Show error messages
+      debounce_ms = 150,          -- Debounce delay (ms)
+      max_text_length = 80,       -- Max translation length
+      cache_enabled = true,        -- Enable JSON caching
+      highlight = {
+        fg = "#a9b1d6",           -- Foreground color
+        bg = "#1a1b26",           -- Background color
+      },
+      patterns = {                 -- Custom patterns (advanced)
+        "t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)",
+        "t%(`([%w_-]+):([%w%._-]+)`%)",
+        -- ... add custom patterns
+      },
+    })
+<
+
+Options:
+  • enabled (boolean): Enable or disable the plugin
+  • locale (string): Default locale to use (e.g., "en", "es", "fr")
+  • path (string): Base path to translation files
+  • prefix (string): Text prefix before translation
+  • verbose (boolean): Show error messages for debugging
+  • debounce_ms (number): Delay before showing overlay
+  • max_text_length (number): Truncate long translations
+  • cache_enabled (boolean): Cache loaded JSON files
+  • highlight (table): Foreground and background colors
+  • patterns (table): Lua patterns for matching translation keys
+
+==============================================================================
+5. COMMANDS                                        *i18n-view-commands*
+
+:I18nToggle                                                  *:I18nToggle*
+    Toggle i18n-view on/off.
+    
+:I18nShow                                                      *:I18nShow*
+    Force show overlay immediately (useful for testing).
+    
+:I18nLocale {locale}                                        *:I18nLocale*
+    Switch to a different locale.
+    Example: >
+        :I18nLocale es
+        :I18nLocale fr
+<
+    
+:I18nReload                                                  *:I18nReload*
+    Reload translations and clear cache.
+    
+:I18nClearCache                                          *:I18nClearCache*
+    Clear the translation cache without reloading.
+    
+:I18nStatus                                                  *:I18nStatus*
+    Show current configuration and status.
+    
+:I18nVerbose                                                *:I18nVerbose*
+    Toggle verbose error messages on/off.
+
+==============================================================================
+6. USAGE                                                 *i18n-view-usage*
+
+Basic Usage~
+
+1. Ensure your translation files are in the configured path:
+   project/public/locales/{locale}/{file}.json
+
+2. Open a TypeScript/JavaScript file with translation keys:
+   t('common:welcome')
+
+3. Place your cursor on the line and wait for `updatetime` (default 4s).
+   The translation will appear as virtual text.
+
+4. Move your cursor and the overlay will persist until you edit or change
+   modes.
+
+Supported Patterns~
+
+Single-line:
+  • t('file:key')
+  • t("file:key")
+  • t(`file:key`)
+  • i18n.t('file:key')
+  • {t('file:key')}
+
+Multi-line:
+  • t(
+      'file:key',
+    )
+  • i18n.t(
+      'file:key',
+    )
+
+Nested Keys~
+  • t('file:nested.key.path')
+
+Speed Up Display~
+
+Reduce the time before overlay appears: >
+    vim.opt.updatetime = 500  -- 500ms instead of 4000ms
+<
+
+Keybindings Example~
+>
+    vim.keymap.set("n", "<leader>ii", ":I18nShow<CR>", 
+      { desc = "Show i18n overlay" })
+    vim.keymap.set("n", "<leader>it", ":I18nToggle<CR>", 
+      { desc = "Toggle i18n" })
+    vim.keymap.set("n", "<leader>ir", ":I18nReload<CR>", 
+      { desc = "Reload i18n" })
+<
+
+==============================================================================
+7. TROUBLESHOOTING                            *i18n-view-troubleshooting*
+
+Overlay Not Showing~
+
+1. Check if plugin is enabled: >
+    :I18nStatus
+<
+
+2. Enable verbose mode to see errors: >
+    :I18nVerbose
+<
+
+3. Force show overlay: >
+    :I18nShow
+<
+
+4. Verify path is correct: >
+    :lua print(require('i18n-view').config.path)
+<
+
+5. Speed up display time: >
+    :set updatetime=500
+<
+
+Wrong Translations~
+
+Clear cache and reload: >
+    :I18nClearCache
+    :I18nReload
+<
+
+File Not Found~
+
+Ensure your translation files exist at:
+  {config.path}/{config.locale}/{file}.json
+
+For example with default config:
+  public/locales/en/common.json
+
+Performance Issues~
+
+1. Increase debounce: >
+    require('i18n-view').setup({
+      debounce_ms = 300,
+    })
+<
+
+2. Reduce max text length: >
+    require('i18n-view').setup({
+      max_text_length = 50,
+    })
+<
+
+==============================================================================
+vim:tw=78:ts=8:ft=help:norl:
+

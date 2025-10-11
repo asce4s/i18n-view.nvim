@@ -1,0 +1,8 @@
+*.swp
+*.swo
+*~
+.DS_Store
+*.log
+.luarc.json
+.stylua.toml
+
