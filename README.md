@@ -7,7 +7,8 @@ A Neovim plugin that displays inline translations for React i18n keys using virt
 
 ## Demo
 
-> Add a demo GIF/screenshot here after recording one
+<img width="1149" height="521" alt="image" src="https://github.com/user-attachments/assets/e829a909-2aea-4464-a6a5-7395c2ea1bb2" />
+
 
 ## Features
 
