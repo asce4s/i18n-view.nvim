@@ -61,7 +61,7 @@ use {
 }
 ```
 
-> **Note**: Replace `asce4s` with your GitHub username once published.
+
 
 ## File Structure
 
