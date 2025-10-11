@@ -18,14 +18,91 @@ M.config = {
 	debounce_ms = 150,
 	max_text_length = 80, -- truncate long translations
 	cache_enabled = true,
-	-- React i18n patterns
+	default_namespace = "common", -- default namespace when not specified
+	-- React i18n patterns (with namespace:key format)
 	patterns = {
-		"t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)", -- t('file:key')
-		"t%(`([%w_-]+):([%w%._-]+)`%)", -- t(`file:key`)
-		"i18n%.t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)", -- i18n.t('file:key')
-		"i18n%.t%(`([%w_-]+):([%w%._-]+)`%)", -- i18n.t(`file:key`)
-		"{%s*t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)%s*}", -- {t('file:key')}
-		"{%s*t%(`([%w_-]+):([%w%._-]+)`%)%s*}", -- {t(`file:key`)}
+		-- Standard t() function with namespace
+		"t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- t('file:key') - allows numbers in keys
+		"t%(`([%w_-]+):([%w%.%d_-]+)`", -- t(`file:key`)
+		
+		-- i18n object methods with namespace
+		"i18n%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- i18n.t('file:key')
+		"i18n%.t%(`([%w_-]+):([%w%.%d_-]+)`", -- i18n.t(`file:key`)
+		
+		-- i18next object methods with namespace
+		"i18next%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- i18next.t('file:key')
+		"i18next%.t%(`([%w_-]+):([%w%.%d_-]+)`", -- i18next.t(`file:key`)
+		
+		-- JSX expressions with namespace
+		"{%s*t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- {t('file:key')}
+		"{%s*t%(`([%w_-]+):([%w%.%d_-]+)`", -- {t(`file:key`)}
+		
+		-- Vue i18n patterns with namespace
+		"%$t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- $t('file:key')
+		"%$t%(`([%w_-]+):([%w%.%d_-]+)`", -- $t(`file:key`)
+		"%$tc%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- $tc('file:key') - pluralization
+		"%$tc%(`([%w_-]+):([%w%.%d_-]+)`", -- $tc(`file:key`)
+		
+		-- Svelte i18n patterns with namespace
+		"{%$_%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- {$_('file:key')}
+		"{%$_%(`([%w_-]+):([%w%.%d_-]+)`", -- {$_(`file:key`)}
+		
+		-- Translation functions with options object (extract key before comma)
+		"t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- t('file:key', {...})
+		"t%(`([%w_-]+):([%w%.%d_-]+)`%s*,", -- t(`file:key`, {...})
+		"i18n%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- i18n.t('file:key', {...})
+		"i18next%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- i18next.t('file:key', {...})
+		
+		-- Gettext-style with namespace (underscore function)
+		"_%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%)", -- _('file:key')
+		"_%(`([%w_-]+):([%w%.%d_-]+)`%)", -- _(`file:key`)
+	},
+	-- Patterns without namespace (use default_namespace)
+	patterns_no_namespace = {
+		-- Standard t() function without namespace
+		"t%(['\"]([%w%.%d_-]+)['\"]%)", -- t('key')
+		"t%(`([%w%.%d_-]+)`%)", -- t(`key`)
+		
+		-- i18n object methods without namespace
+		"i18n%.t%(['\"]([%w%.%d_-]+)['\"]%)", -- i18n.t('key')
+		"i18n%.t%(`([%w%.%d_-]+)`%)", -- i18n.t(`key`)
+		
+		-- i18next object methods without namespace
+		"i18next%.t%(['\"]([%w%.%d_-]+)['\"]%)", -- i18next.t('key')
+		"i18next%.t%(`([%w%.%d_-]+)`%)", -- i18next.t(`key`)
+		
+		-- JSX expressions without namespace
+		"{%s*t%(['\"]([%w%.%d_-]+)['\"]%)%s*}", -- {t('key')}
+		"{%s*t%(`([%w%.%d_-]+)`%)%s*}", -- {t(`key`)}
+		
+		-- Vue i18n patterns without namespace
+		"%$t%(['\"]([%w%.%d_-]+)['\"]%)", -- $t('key')
+		"%$t%(`([%w%.%d_-]+)`%)", -- $t(`key`)
+		"%$tc%(['\"]([%w%.%d_-]+)['\"]", -- $tc('key', count)
+		"%$tc%(`([%w%.%d_-]+)`", -- $tc(`key`, count)
+		
+		-- Svelte i18n patterns without namespace
+		"{%$_%(['\"]([%w%.%d_-]+)['\"]%)%s*}", -- {$_('key')}
+		"{%$_%(`([%w%.%d_-]+)`%)%s*}", -- {$_(`key`)}
+		
+		-- Translation with options (extract key before comma)
+		"t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- t('key', {...})
+		"t%(`([%w%.%d_-]+)`%s*,", -- t(`key`, {...})
+		"i18n%.t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- i18n.t('key', {...})
+		"i18next%.t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- i18next.t('key', {...})
+		
+		-- Gettext-style without namespace (underscore function)
+		"_%(['\"]([%w%.%d_-]+)['\"]%)", -- _('key')
+		"_%(`([%w%.%d_-]+)`%)", -- _(`key`)
+	},
+	-- Trans component patterns (JSX)
+	trans_patterns = {
+		'i18nKey%s*=%s*["\']([%w_-]+):([%w%.%d_-]+)["\']', -- i18nKey="file:key"
+		'i18nKey%s*=%s*{["\']([%w_-]+):([%w%.%d_-]+)["\']', -- i18nKey={"file:key"}
+	},
+	trans_patterns_no_namespace = {
+		'i18nKey%s*=%s*["\']([%w%.%d_-]+)["\']', -- i18nKey="key"
+		'i18nKey%s*=%s*{["\']([%w%.%d_-]+)["\']', -- i18nKey={"key"}
 	},
 }
 
@@ -228,16 +305,114 @@ local function find_quote_positions(line, file, key, search_start)
 	return nil, nil
 end
 
+-- Helper to find quote positions for keys without namespace
+local function find_quote_positions_no_namespace(line, key, search_start)
+	-- Search for the key with different quote styles
+	local quote_styles = {
+		{ open = "'", close = "'" },
+		{ open = '"', close = '"' },
+		{ open = "`", close = "`" },
+	}
+	
+	for _, style in ipairs(quote_styles) do
+		local search_pattern = style.open .. key .. style.close
+		local q_start, q_end = string.find(line, search_pattern, search_start, true)
+		if q_start then
+			-- Return position of opening quote and closing quote (0-indexed for extmark)
+			return q_start - 1, q_end - q_start + 1
+		end
+	end
+	
+	return nil, nil
+end
+
+-- Helper to find quote positions in Trans component with namespace
+local function find_trans_quote_positions(line, file, key, search_start)
+	local full_key = file .. ":" .. key
+	
+	-- Search for the full key in Trans component i18nKey attribute
+	local quote_styles = {
+		{ open = '"', close = '"' },
+		{ open = "'", close = "'" },
+	}
+	
+	for _, style in ipairs(quote_styles) do
+		-- Try direct attribute value: i18nKey="key"
+		local search_pattern = "i18nKey%s*=%s*" .. style.open .. full_key .. style.close
+		local attr_start, attr_end = string.find(line, search_pattern, search_start)
+		if attr_start then
+			-- Find the quote positions within the match
+			local q_start = string.find(line, style.open .. full_key, search_start, true)
+			if q_start then
+				return q_start - 1, #full_key + 2 -- +2 for quotes
+			end
+		end
+		
+		-- Try JSX expression: i18nKey={"key"}
+		search_pattern = "i18nKey%s*=%s*{" .. style.open .. full_key .. style.close
+		attr_start, attr_end = string.find(line, search_pattern, search_start)
+		if attr_start then
+			-- Find the quote positions within the match
+			local q_start = string.find(line, style.open .. full_key, search_start, true)
+			if q_start then
+				return q_start - 1, #full_key + 2 -- +2 for quotes
+			end
+		end
+	end
+	
+	return nil, nil
+end
+
+-- Helper to find quote positions in Trans component without namespace
+local function find_trans_quote_positions_no_namespace(line, key, search_start)
+	-- Search for the key in Trans component i18nKey attribute
+	local quote_styles = {
+		{ open = '"', close = '"' },
+		{ open = "'", close = "'" },
+	}
+	
+	for _, style in ipairs(quote_styles) do
+		-- Try direct attribute value: i18nKey="key"
+		local search_pattern = "i18nKey%s*=%s*" .. style.open .. key .. style.close
+		local attr_start, attr_end = string.find(line, search_pattern, search_start)
+		if attr_start then
+			-- Find the quote positions within the match
+			local q_start = string.find(line, style.open .. key, search_start, true)
+			if q_start then
+				return q_start - 1, #key + 2 -- +2 for quotes
+			end
+		end
+		
+		-- Try JSX expression: i18nKey={"key"}
+		search_pattern = "i18nKey%s*=%s*{" .. style.open .. key .. style.close
+		attr_start, attr_end = string.find(line, search_pattern, search_start)
+		if attr_start then
+			-- Find the quote positions within the match
+			local q_start = string.find(line, style.open .. key, search_start, true)
+			if q_start then
+				return q_start - 1, #key + 2 -- +2 for quotes
+			end
+		end
+	end
+	
+	return nil, nil
+end
+
 -- Find multi-line translation keys
 local function find_multiline_keys(bufnr, start_line, end_line)
 	local results = {}
 	local lines = vim.api.nvim_buf_get_lines(bufnr, start_line, end_line, false)
 	
-	-- Multi-line patterns: t( or i18n.t( followed by key on next line(s)
+	-- Multi-line patterns: t( or i18n.t( or i18next.t( or $t( or $_( or _( followed by key on next line(s)
 	local open_patterns = {
 		"t%s*%(",
 		"i18n%.t%s*%(",
+		"i18next%.t%s*%(",
 		"{%s*t%s*%(",
+		"%$t%s*%(",
+		"%$tc%s*%(",
+		"{%$_%s*%(",  -- Svelte {$_(...)}
+		"_%s*%(",      -- Gettext-style _()
 	}
 	
 	for i, line in ipairs(lines) do
@@ -257,13 +432,14 @@ local function find_multiline_keys(bufnr, start_line, end_line)
 					local search_line = lines[i + j]
 					local search_lnum = lnum + j
 					
-					-- Try to find quoted key on this line
-					local quote_patterns = {
-						"['\"]([%w_-]+):([%w%._-]+)['\"]",
-						"`([%w_-]+):([%w%._-]+)`",
+					-- Try to find quoted key with namespace on this line
+					local quote_patterns_with_namespace = {
+						"['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+						"`([%w_-]+):([%w%.%d_-]+)`",
 					}
 					
-					for _, quote_pattern in ipairs(quote_patterns) do
+					local found = false
+					for _, quote_pattern in ipairs(quote_patterns_with_namespace) do
 						local file, key = search_line:match(quote_pattern)
 						if file and key then
 							-- Found it! Now find the exact quote positions
@@ -276,10 +452,48 @@ local function find_multiline_keys(bufnr, start_line, end_line)
 									file = file,
 									key = key,
 									line = search_line,
+									has_namespace = true,
 								})
+								found = true
 							end
 							break
 						end
+					end
+					
+					-- If not found with namespace, try without namespace
+					if not found then
+						local quote_patterns_no_namespace = {
+							"['\"]([%w%.%d_-]+)['\"]",
+							"`([%w%.%d_-]+)`",
+						}
+						
+						for _, quote_pattern in ipairs(quote_patterns_no_namespace) do
+							local key = search_line:match(quote_pattern)
+							if key and not key:match(":") then -- Make sure it's not a namespace:key pattern
+								-- Use default namespace
+								local file = M.config.default_namespace
+								
+								-- Found it! Now find the exact quote positions
+								local quote_col, quote_width = find_quote_positions_no_namespace(search_line, key, 1)
+								if quote_col and quote_width then
+									table.insert(results, {
+										lnum = search_lnum,
+										col = quote_col,
+										width = quote_width,
+										file = file,
+										key = key,
+										line = search_line,
+										has_namespace = false,
+									})
+									found = true
+								end
+								break
+							end
+						end
+					end
+					
+					if found then
+						break
 					end
 				end
 			end
@@ -320,11 +534,11 @@ local function draw_overlay(bufnr)
 	local lines = vim.api.nvim_buf_get_lines(bufnr, start_line, end_line, false)
 	local processed = {} -- Track processed positions to avoid duplicates
 
-	-- First, handle single-line patterns
+	-- First, handle single-line patterns with namespace
 	for i, line in ipairs(lines) do
 		local lnum = start_line + i - 1
 
-		-- Try all configured patterns
+		-- Try all configured patterns (with namespace)
 		for _, pattern in ipairs(M.config.patterns) do
 			local init = 1
 
@@ -376,6 +590,204 @@ local function draw_overlay(bufnr)
 									priority = 100,
 								})
 							end)
+						end
+					end
+				end
+
+				init = match_end + 1
+			end
+		end
+		
+		-- Handle patterns without namespace (use default namespace)
+		for _, pattern in ipairs(M.config.patterns_no_namespace) do
+			local init = 1
+
+			while true do
+				local match_start, match_end, key = string.find(line, pattern, init)
+				if not match_start then
+					break
+				end
+
+				-- Use default namespace
+				local file = M.config.default_namespace
+				
+				-- Get translation data (synchronous)
+				local data = get_translation_data_sync(file)
+				if data then
+					local text = resolve_key(data, key)
+					if type(text) == "string" then
+						-- Find the exact quote positions to overlay (without namespace)
+						local quote_col, quote_width = find_quote_positions_no_namespace(line, key, init)
+						
+						if quote_col and quote_width then
+							local pos_key = string.format("%d:%d", lnum, quote_col)
+							
+							-- Skip if already processed by namespace pattern
+							if not processed[pos_key] then
+								processed[pos_key] = true
+								
+								-- Prepare virtual text
+								local virt_text = M.config.prefix .. text
+
+								-- Truncate if too long globally
+								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+									virt_text = M.config.prefix
+										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+								end
+
+								-- Get the original text width (including quotes)
+								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
+								local orig_width = str_width(original_text)
+								local virt_width = str_width(virt_text)
+
+								-- Match width of original text (with quotes)
+								if virt_width > orig_width then
+									virt_text = truncate_string(virt_text, orig_width)
+								elseif virt_width < orig_width then
+									virt_text = pad_string(virt_text, orig_width)
+								end
+
+								-- Set extmark with overlay at the opening quote position
+								pcall(function()
+									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
+										virt_text = { { virt_text, "I18nOverlay" } },
+										virt_text_pos = "overlay",
+										hl_mode = "combine",
+										priority = 100,
+									})
+								end)
+							end
+						end
+					end
+				end
+
+				init = match_end + 1
+			end
+		end
+		
+		-- Handle Trans component patterns with namespace
+		for _, pattern in ipairs(M.config.trans_patterns) do
+			local init = 1
+
+			while true do
+				local match_start, match_end, file, key = string.find(line, pattern, init)
+				if not match_start then
+					break
+				end
+
+				-- Get translation data (synchronous)
+				local data = get_translation_data_sync(file)
+				if data then
+					local text = resolve_key(data, key)
+					if type(text) == "string" then
+						-- Find the exact quote positions to overlay in Trans component
+						local quote_col, quote_width = find_trans_quote_positions(line, file, key, init)
+						
+						if quote_col and quote_width then
+							local pos_key = string.format("%d:%d", lnum, quote_col)
+							
+							-- Skip if already processed
+							if not processed[pos_key] then
+								processed[pos_key] = true
+								
+								-- Prepare virtual text
+								local virt_text = M.config.prefix .. text
+
+								-- Truncate if too long globally
+								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+									virt_text = M.config.prefix
+										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+								end
+
+								-- Get the original text width (including quotes)
+								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
+								local orig_width = str_width(original_text)
+								local virt_width = str_width(virt_text)
+
+								-- Match width of original text (with quotes)
+								if virt_width > orig_width then
+									virt_text = truncate_string(virt_text, orig_width)
+								elseif virt_width < orig_width then
+									virt_text = pad_string(virt_text, orig_width)
+								end
+
+								-- Set extmark with overlay at the opening quote position
+								pcall(function()
+									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
+										virt_text = { { virt_text, "I18nOverlay" } },
+										virt_text_pos = "overlay",
+										hl_mode = "combine",
+										priority = 100,
+									})
+								end)
+							end
+						end
+					end
+				end
+
+				init = match_end + 1
+			end
+		end
+		
+		-- Handle Trans component patterns without namespace
+		for _, pattern in ipairs(M.config.trans_patterns_no_namespace) do
+			local init = 1
+
+			while true do
+				local match_start, match_end, key = string.find(line, pattern, init)
+				if not match_start then
+					break
+				end
+
+				-- Use default namespace
+				local file = M.config.default_namespace
+				
+				-- Get translation data (synchronous)
+				local data = get_translation_data_sync(file)
+				if data then
+					local text = resolve_key(data, key)
+					if type(text) == "string" then
+						-- Find the exact quote positions to overlay in Trans component (no namespace)
+						local quote_col, quote_width = find_trans_quote_positions_no_namespace(line, key, init)
+						
+						if quote_col and quote_width then
+							local pos_key = string.format("%d:%d", lnum, quote_col)
+							
+							-- Skip if already processed
+							if not processed[pos_key] then
+								processed[pos_key] = true
+								
+								-- Prepare virtual text
+								local virt_text = M.config.prefix .. text
+
+								-- Truncate if too long globally
+								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+									virt_text = M.config.prefix
+										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+								end
+
+								-- Get the original text width (including quotes)
+								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
+								local orig_width = str_width(original_text)
+								local virt_width = str_width(virt_text)
+
+								-- Match width of original text (with quotes)
+								if virt_width > orig_width then
+									virt_text = truncate_string(virt_text, orig_width)
+								elseif virt_width < orig_width then
+									virt_text = pad_string(virt_text, orig_width)
+								end
+
+								-- Set extmark with overlay at the opening quote position
+								pcall(function()
+									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
+										virt_text = { { virt_text, "I18nOverlay" } },
+										virt_text_pos = "overlay",
+										hl_mode = "combine",
+										priority = 100,
+									})
+								end)
+							end
 						end
 					end
 				end
@@ -558,7 +970,7 @@ function M.attach_autocmds()
 	-- Show overlay on cursor hold (when cursor stops moving)
 	vim.api.nvim_create_autocmd("CursorHold", {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js" },
+		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
 		callback = function(ev)
 			if M.config.enabled then
 				draw_overlay_debounced(ev.buf)
@@ -569,7 +981,7 @@ function M.attach_autocmds()
 	-- Clear in insert mode
 	vim.api.nvim_create_autocmd("InsertEnter", {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js" },
+		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
 		callback = function(ev)
 			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }
@@ -579,7 +991,7 @@ function M.attach_autocmds()
 	-- Also clear on insert leave to prepare for next cursor hold
 	vim.api.nvim_create_autocmd("InsertLeave", {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js" },
+		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
 		callback = function(ev)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }
 		end,
@@ -588,7 +1000,7 @@ function M.attach_autocmds()
 	-- Clear on buffer leave
 	vim.api.nvim_create_autocmd("BufLeave", {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js" },
+		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
 		callback = function(ev)
 			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }
@@ -598,7 +1010,7 @@ function M.attach_autocmds()
 	-- Clear on buffer change (edit)
 	vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js" },
+		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
 		callback = function(ev)
 			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }

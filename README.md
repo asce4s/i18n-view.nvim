@@ -15,8 +15,10 @@ A Neovim plugin that displays inline translations for React i18n keys using virt
 - 🚀 **High Performance**: JSON caching, debounced updates, visible-lines-only processing
 - 🎨 **Customizable**: Colors, prefix, patterns, debounce timing
 - 🔄 **Dynamic Locale Switching**: Change locales on the fly
-- 📦 **React i18n Support**: Supports multiple patterns (t(), i18n.t(), JSX, template literals)
+- 📦 **Multi-Framework Support**: React i18next, Vue i18n, and more
+- 🔧 **Flexible Patterns**: With/without namespace, Trans components, pluralization
 - 🎯 **Smart Truncation**: Handles long translations and Unicode properly
+- 🔢 **Advanced Key Formats**: Supports numbers, nested paths, special characters
 
 ## Installation
 
@@ -30,6 +32,7 @@ return {
         require("i18n-view").setup({
             locale = "en",              -- default locale
             path = "public/locales",    -- path to locale files (relative to cwd)
+            default_namespace = "common", -- default namespace for keys without namespace
             verbose = false,            -- show error messages
             prefix = "🌐 ",            -- prefix for virtual text
             debounce_ms = 150,         -- debounce delay
@@ -98,28 +101,163 @@ Example translation file (`public/locales/en/common.json`):
 
 ## Supported Patterns
 
-The plugin automatically detects these React i18n patterns:
+The plugin automatically detects a wide variety of i18n patterns across multiple frameworks.
+
+> 📖 **[View Complete Pattern Reference](PATTERNS.md)** - Comprehensive documentation of all 50+ supported patterns
+
+### React i18next Patterns
 
 ```typescript
-// Standard function call
+// Standard function call with namespace
 t("common:welcome");
 t("common:buttons.submit");
+t('namespace:key.with.numbers0.test');
 
-// Template literals
+// Template literals with namespace
 t(`common:welcome`);
 
-// i18n object
+// i18n object methods with namespace
 i18n.t("common:welcome");
 i18n.t(`common:welcome`);
 
-// JSX expressions
-{
-  t("common:welcome");
-}
-{
-  t(`common:welcome`);
-}
+// i18next object methods with namespace
+i18next.t("common:welcome");
+i18next.t(`common:welcome`);
+
+// JSX expressions with namespace
+{t("common:welcome")}
+{t(`common:welcome`)}
+
+// Function calls with options
+t('common:key', { defaultValue: 'Hello' });
+t('common:key', { count: 5 });
+
+// Trans component
+<Trans i18nKey="common:welcome" />
+<Trans i18nKey={"common:key"} />
 ```
+
+### Keys Without Namespace
+
+When keys don't include a namespace (no `:`), the plugin uses the `default_namespace` config option (default: `"common"`):
+
+```typescript
+// Simple keys (uses default namespace)
+t("welcome");
+t("buttons.submit");
+t(`greeting`);
+
+// With i18n object
+i18n.t("welcome");
+i18next.t("buttons.submit");
+
+// JSX expressions
+{t("welcome")}
+
+// Trans component
+<Trans i18nKey="welcome" />
+```
+
+### Vue i18n Patterns
+
+```vue
+<!-- Vue i18n with namespace -->
+{{ $t('common:welcome') }}
+{{ $t(`common:buttons.submit`) }}
+
+<!-- Vue i18n without namespace -->
+{{ $t('welcome') }}
+{{ $t('buttons.submit') }}
+
+<!-- Vue i18n pluralization -->
+{{ $tc('common:items', count) }}
+{{ $tc('items', 5) }}
+```
+
+### Svelte i18n Patterns
+
+```svelte
+<!-- Svelte i18n with namespace -->
+{$_('common:welcome')}
+{$_(`common:buttons.submit`)}
+
+<!-- Svelte i18n without namespace -->
+{$_('welcome')}
+{$_('buttons.submit')}
+```
+
+### Gettext-style Patterns
+
+```javascript
+// Gettext-style with namespace
+_('common:welcome');
+_(`common:buttons.submit`);
+
+// Gettext-style without namespace
+_('welcome');
+_('buttons.submit');
+```
+
+### Multi-line Patterns
+
+```typescript
+// Multi-line with namespace
+t(
+  'common:welcome'
+)
+
+i18n.t(
+  "common:buttons.submit"
+)
+
+// Multi-line without namespace
+t(
+  'welcome'
+)
+
+// Vue patterns multi-line
+$t(
+  'common:greeting'
+)
+
+// Svelte patterns multi-line
+{$_(
+  'common:welcome'
+)}
+```
+
+### Advanced Key Formats
+
+The plugin supports keys with:
+- **Nested paths**: `user.profile.name`
+- **Numbers**: `items.0.title`, `section2.header`
+- **Hyphens**: `my-key`, `button-text`
+- **Underscores**: `my_key`, `button_text`
+- **Mixed formats**: `user_profile.settings-menu.item0`
+
+## Supported Frameworks & Patterns
+
+The plugin works with a wide variety of i18n libraries and frameworks:
+
+| Framework | Pattern Examples | Support |
+|-----------|-----------------|---------|
+| **React i18next** | `t()`, `i18n.t()`, `i18next.t()`, `<Trans>` | ✅ Full |
+| **Vue i18n** | `$t()`, `$tc()` | ✅ Full |
+| **Svelte i18n** | `{$_()}` | ✅ Full |
+| **Next.js** | `next-i18next` patterns | ✅ Full |
+| **Gettext-style** | `_()` | ✅ Full |
+| **Custom** | Configurable patterns | ✅ Extensible |
+
+### Pattern Overview
+
+The plugin automatically detects **50+ pattern variations** including:
+- ✅ With/without namespace separation (`:`)
+- ✅ Single/double quotes and template literals
+- ✅ Function calls with options objects
+- ✅ JSX expressions and components
+- ✅ Multi-line function calls
+- ✅ Nested key paths with numbers
+- ✅ Special characters (hyphens, underscores)
 
 ## Usage
 
@@ -172,6 +310,7 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
     enabled = true,              -- Enable plugin on startup
     locale = "en",               -- Default locale
     path = "public/locales",     -- Base path to locale files
+    default_namespace = "common", -- Default namespace when not specified
     prefix = "🌐 ",             -- Prefix for virtual text
     verbose = false,             -- Show error messages
     debounce_ms = 150,          -- Debounce delay (ms)
@@ -181,10 +320,16 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
         fg = "#a9b1d6",         -- Foreground color
         bg = "#1a1b26",         -- Background color
     },
-    patterns = {                 -- Custom patterns (Lua patterns)
-        "t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)",
-        "t%(`([%w_-]+):([%w%._-]+)`%)",
-        -- Add your own patterns here
+    -- Advanced: Custom patterns (Lua patterns)
+    -- The plugin includes comprehensive default patterns for:
+    -- - React i18next (t(), i18n.t(), i18next.t())
+    -- - Vue i18n ($t(), $tc())
+    -- - Trans components
+    -- - With/without namespaces
+    -- You can add more patterns here if needed:
+    patterns = {
+        -- Default patterns are already extensive
+        -- Add your own custom patterns here if needed
     },
 }
 ```

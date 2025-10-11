@@ -1,4 +1,4 @@
-*i18n-view.nvim*  Inline i18n translation preview for React
+*i18n-view.nvim*  Inline i18n translation preview for multiple frameworks
 
 Author: Supun
 License: MIT
@@ -18,20 +18,24 @@ CONTENTS                                              *i18n-view-contents*
 ==============================================================================
 1. INTRODUCTION                                   *i18n-view-introduction*
 
-i18n-view.nvim displays inline translations for React i18n translation keys
-using virtual text overlays. It helps you see what translation text will
-actually display without leaving your code editor.
+i18n-view.nvim displays inline translations for i18n translation keys
+using virtual text overlays. It supports multiple frameworks including
+React i18next, Vue i18n, and more. It helps you see what translation text
+will actually display without leaving your code editor.
 
 ==============================================================================
 2. FEATURES                                          *i18n-view-features*
 
 • Inline translation preview with virtual text
+• Multi-framework support: React i18next, Vue i18n, and more
+• Support for keys with and without namespaces
+• Trans component support
 • Support for single-line and multi-line patterns
 • High performance with JSON caching
 • Unicode and emoji support
 • Multi-locale support with easy switching
 • Customizable appearance and behavior
-• React i18n patterns: t(), i18n.t(), JSX expressions
+• Advanced key formats: numbers, nested paths, special characters
 
 ==============================================================================
 3. INSTALLATION                                   *i18n-view-installation*
@@ -65,6 +69,7 @@ Setup options and their defaults: >
       enabled = true,              -- Enable plugin on startup
       locale = "en",               -- Default locale
       path = "public/locales",     -- Path to translation files
+      default_namespace = "common", -- Default namespace when not specified
       prefix = "🌐 ",             -- Prefix for virtual text
       verbose = false,             -- Show error messages
       debounce_ms = 150,          -- Debounce delay (ms)
@@ -74,10 +79,10 @@ Setup options and their defaults: >
         fg = "#a9b1d6",           -- Foreground color
         bg = "#1a1b26",           -- Background color
       },
-      patterns = {                 -- Custom patterns (advanced)
-        "t%(['\"]([%w_-]+):([%w%._-]+)['\"]%)",
-        "t%(`([%w_-]+):([%w%._-]+)`%)",
-        -- ... add custom patterns
+      -- Advanced: Custom patterns
+      -- Default patterns cover React, Vue, and more
+      patterns = {
+        -- Add custom patterns if needed
       },
     })
 <
@@ -86,13 +91,14 @@ Options:
   • enabled (boolean): Enable or disable the plugin
   • locale (string): Default locale to use (e.g., "en", "es", "fr")
   • path (string): Base path to translation files
+  • default_namespace (string): Default namespace for keys without namespace
   • prefix (string): Text prefix before translation
   • verbose (boolean): Show error messages for debugging
   • debounce_ms (number): Delay before showing overlay
   • max_text_length (number): Truncate long translations
   • cache_enabled (boolean): Cache loaded JSON files
   • highlight (table): Foreground and background colors
-  • patterns (table): Lua patterns for matching translation keys
+  • patterns (table): Lua patterns for matching translation keys (advanced)
 
 ==============================================================================
 5. COMMANDS                                        *i18n-view-commands*
@@ -141,23 +147,44 @@ Basic Usage~
 
 Supported Patterns~
 
-Single-line:
+React i18next with namespace:
   • t('file:key')
   • t("file:key")
   • t(`file:key`)
   • i18n.t('file:key')
+  • i18next.t('file:key')
   • {t('file:key')}
+  • t('file:key', { count: 5 })
+  • <Trans i18nKey="file:key" />
 
-Multi-line:
+Without namespace (uses default_namespace):
+  • t('key')
+  • i18n.t('key')
+  • {t('key')}
+  • <Trans i18nKey="key" />
+
+Vue i18n:
+  • {{ $t('file:key') }}
+  • {{ $t('key') }}
+  • {{ $tc('file:items', count) }}
+
+Multi-line patterns:
   • t(
-      'file:key',
+      'file:key'
     )
   • i18n.t(
-      'file:key',
+      'key'
+    )
+  • $t(
+      'common:greeting'
     )
 
-Nested Keys~
-  • t('file:nested.key.path')
+Advanced Key Formats~
+  • Nested paths: user.profile.name
+  • Numbers: items.0.title, section2.header
+  • Hyphens: my-key, button-text
+  • Underscores: my_key, button_text
+  • Mixed: user_profile.settings-menu.item0
 
 Speed Up Display~
 
