@@ -1,6 +1,6 @@
 # i18n-view.nvim
 
-[![GitHub release](https://img.shields.io/github/release/yourusername/i18n-view.nvim.svg)](https://github.com/yourusername/i18n-view.nvim/releases)
+[![GitHub release](https://img.shields.io/github/release/asce4s/i18n-view.nvim.svg)](https://github.com/asce4s/i18n-view.nvim/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A Neovim plugin that displays inline translations for React i18n keys using virtual text overlays.
@@ -25,7 +25,7 @@ A Neovim plugin that displays inline translations for React i18n keys using virt
 ```lua
 -- In your plugins directory (e.g., ~/.config/nvim/lua/plugins/i18n-view.lua)
 return {
-    "yourusername/i18n-view.nvim",
+    "asce4s/i18n-view.nvim",
     config = function()
         require("i18n-view").setup({
             locale = "en",              -- default locale
@@ -47,7 +47,7 @@ return {
 
 ```lua
 use {
-    "yourusername/i18n-view.nvim",
+    "asce4s/i18n-view.nvim",
     config = function()
         require("i18n-view").setup({
             locale = "en",
@@ -57,7 +57,7 @@ use {
 }
 ```
 
-> **Note**: Replace `yourusername` with your GitHub username once published.
+> **Note**: Replace `asce4s` with your GitHub username once published.
 
 ## File Structure
 
@@ -102,19 +102,23 @@ The plugin automatically detects these React i18n patterns:
 
 ```typescript
 // Standard function call
-t('common:welcome')
-t("common:buttons.submit")
+t("common:welcome");
+t("common:buttons.submit");
 
 // Template literals
-t(`common:welcome`)
+t(`common:welcome`);
 
 // i18n object
-i18n.t('common:welcome')
-i18n.t(`common:welcome`)
+i18n.t("common:welcome");
+i18n.t(`common:welcome`);
 
 // JSX expressions
-{t('common:welcome')}
-{t(`common:welcome`)}
+{
+  t("common:welcome");
+}
+{
+  t(`common:welcome`);
+}
 ```
 
 ## Usage
@@ -123,18 +127,18 @@ i18n.t(`common:welcome`)
 
 ```tsx
 // Your React component
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from "react-i18next";
 
 export function HomePage() {
-  const { t } = useTranslation()
-  
+  const { t } = useTranslation();
+
   return (
     <div>
-      <h1>{t('home:title')}</h1>          {/* Shows: 🌐 Home Page */}
-      <p>{t('home:description')}</p>      {/* Shows: 🌐 Welcome to... */}
-      <button>{t('common:buttons.submit')}</button>  {/* Shows: 🌐 Submit */}
+      <h1>{t("home:title")}</h1> {/* Shows: 🌐 Home Page */}
+      <p>{t("home:description")}</p> {/* Shows: 🌐 Welcome to... */}
+      <button>{t("common:buttons.submit")}</button> {/* Shows: 🌐 Submit */}
     </div>
-  )
+  );
 }
 ```
 
@@ -142,14 +146,14 @@ When you hover (cursor hold) over these lines, the translation keys will be repl
 
 ### Commands
 
-| Command | Description |
-|---------|-------------|
-| `:I18nToggle` | Enable/disable the plugin |
+| Command                | Description                                           |
+| ---------------------- | ----------------------------------------------------- |
+| `:I18nToggle`          | Enable/disable the plugin                             |
 | `:I18nLocale <locale>` | Switch to a different locale (e.g., `:I18nLocale es`) |
-| `:I18nReload` | Reload translations (clears cache) |
-| `:I18nClearCache` | Clear the translation cache |
-| `:I18nStatus` | Show current configuration and stats |
-| `:I18nVerbose` | Toggle verbose error messages |
+| `:I18nReload`          | Reload translations (clears cache)                    |
+| `:I18nClearCache`      | Clear the translation cache                           |
+| `:I18nStatus`          | Show current configuration and stats                  |
+| `:I18nVerbose`         | Toggle verbose error messages                         |
 
 ### Keybindings Example
 
@@ -238,4 +242,3 @@ Feel free to submit issues and enhancement requests!
 ## License
 
 MIT
-
