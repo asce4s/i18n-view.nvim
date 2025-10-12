@@ -14,8 +14,9 @@ A Neovim plugin that displays inline translations for React i18n keys using virt
 
 - 🌐 **Inline Translation Preview**: See translations directly in your code
 - 🎯 **Auto Path Detection**: Automatically finds your locale files - zero configuration needed!
+- 🎨 **Flexible Display Modes**: Choose between overlay (replaces text) or end-of-line display
+- ⚡ **Customizable Auto-Commands**: Configure when translations appear (CursorHold, CursorMoved, etc.)
 - 🚀 **High Performance**: JSON caching, debounced updates, visible-lines-only processing
-- 🎨 **Customizable**: Colors, prefix, patterns, debounce timing
 - 🔄 **Dynamic Locale Switching**: Change locales on the fly
 - 📦 **Multi-Framework Support**: React i18next, Vue i18n, Svelte, and more
 - 🔧 **Flexible Patterns**: With/without namespace, Trans components, pluralization
@@ -312,14 +313,16 @@ When you hover (cursor hold) over these lines, the translation keys will be repl
 
 ### Commands
 
-| Command                | Description                                           |
-| ---------------------- | ----------------------------------------------------- |
-| `:I18nToggle`          | Enable/disable the plugin                             |
-| `:I18nLocale <locale>` | Switch to a different locale (e.g., `:I18nLocale es`) |
-| `:I18nReload`          | Reload translations (clears cache)                    |
-| `:I18nClearCache`      | Clear the translation cache                           |
-| `:I18nStatus`          | Show current configuration and stats                  |
-| `:I18nVerbose`         | Toggle verbose error messages                         |
+| Command                  | Description                                           |
+| ------------------------ | ----------------------------------------------------- |
+| `:I18nToggle`            | Enable/disable the plugin                             |
+| `:I18nDisplayMode`       | Toggle between overlay and eol modes                  |
+| `:I18nDisplayMode <mode>`| Set display mode (overlay or eol)                     |
+| `:I18nLocale <locale>`   | Switch to a different locale (e.g., `:I18nLocale es`) |
+| `:I18nReload`            | Reload translations (clears cache)                    |
+| `:I18nClearCache`        | Clear the translation cache                           |
+| `:I18nStatus`            | Show current configuration and stats                  |
+| `:I18nVerbose`           | Toggle verbose error messages                         |
 
 ### Keybindings Example
 
@@ -327,8 +330,14 @@ Add these to your `keymaps.lua`:
 
 ```lua
 vim.keymap.set("n", "<leader>it", ":I18nToggle<CR>", { desc = "Toggle i18n view" })
+vim.keymap.set("n", "<leader>id", ":I18nDisplayMode<CR>", { desc = "Toggle display mode" })
 vim.keymap.set("n", "<leader>ir", ":I18nReload<CR>", { desc = "Reload i18n" })
 vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
+```
+
+Quick toggle display mode in normal mode:
+```lua
+vim.keymap.set("n", "<leader>im", ":I18nDisplayMode<CR>", { desc = "Toggle overlay/eol mode" })
 ```
 
 ## Configuration Options
@@ -345,9 +354,19 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
     debounce_ms = 150,          -- Debounce delay (ms)
     max_text_length = 80,       -- Max translation length before truncation
     cache_enabled = true,        -- Enable JSON caching
+    display_mode = "overlay",    -- "overlay" (replaces text) or "eol" (end-of-line)
     highlight = {
         fg = "#a9b1d6",         -- Foreground color
         bg = "#1a1b26",         -- Background color
+    },
+    -- Auto-command configuration
+    auto_commands = {
+        -- Events that trigger showing translations
+        show_events = { "CursorHold" }, -- Can also include: "CursorMoved", "CursorHoldI", "BufEnter", etc.
+        -- Events that trigger clearing translations
+        clear_events = { "InsertEnter", "BufLeave" }, -- Can also include: "CursorMoved", "TextChanged", etc.
+        -- File patterns to watch
+        file_patterns = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
     },
     -- Auto-detection search paths (used when auto_detect_path is true)
     search_paths = {
@@ -381,14 +400,159 @@ vim.keymap.set("n", "<leader>is", ":I18nStatus<CR>", { desc = "i18n status" })
 }
 ```
 
+## Display Modes
+
+> 📖 **[Complete Display Modes Guide](DISPLAY_MODES.md)** - Detailed guide with examples and presets
+
+The plugin offers two display modes for showing translations:
+
+### Overlay Mode (Default)
+
+Replaces the translation key with the actual translation text inline:
+
+```typescript
+// Before (what you write):
+t('common:welcome')
+
+// After (what you see with overlay):
+🌐 Welcome to our app
+```
+
+**Best for**: Quick preview while maintaining code structure
+
+### End-of-Line Mode
+
+Shows translation at the end of the line:
+
+```typescript
+// What you see:
+t('common:welcome')  🌐 Welcome to our app
+```
+
+**Best for**: Keeping original code visible while showing translations
+
+### Configuration
+
+```lua
+require("i18n-view").setup({
+  display_mode = "overlay",  -- or "eol"
+})
+```
+
+### Switching Modes On-the-Fly
+
+You can change display mode without restarting Neovim:
+
+```vim
+:I18nDisplayMode           " Toggle between overlay and eol
+:I18nDisplayMode overlay   " Set to overlay mode
+:I18nDisplayMode eol       " Set to end-of-line mode
+```
+
+This is useful for switching contexts:
+- **Writing code**: Use `overlay` for minimal visual clutter
+- **Reviewing translations**: Use `eol` to see both key and translation
+- **Editing keys**: Use `eol` to keep keys visible
+
+## Auto-Command Customization
+
+Control **when** and **how** translations appear by customizing the auto-commands:
+
+### Show on Cursor Hold (Default)
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    show_events = { "CursorHold" },  -- Show when cursor stops moving
+  },
+})
+```
+
+### Show on Cursor Movement
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    show_events = { "CursorMoved", "CursorMovedI" },  -- Show immediately on movement
+  },
+})
+```
+
+### Show on Buffer Enter
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    show_events = { "BufEnter", "BufWinEnter" },  -- Show when opening file
+  },
+})
+```
+
+### Always Show (Multiple Events)
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    show_events = { "CursorHold", "CursorMoved", "BufEnter" },
+  },
+})
+```
+
+### Customize Clear Events
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    show_events = { "CursorHold" },
+    clear_events = { "InsertEnter", "BufLeave", "CursorMoved" },  -- Clear on these events
+  },
+})
+```
+
+### Custom File Patterns
+
+```lua
+require("i18n-view").setup({
+  auto_commands = {
+    file_patterns = { "*.tsx", "*.ts", "*.vue" },  -- Only TypeScript and Vue files
+  },
+})
+```
+
+### Common Configurations
+
+**Minimal (show rarely)**:
+```lua
+auto_commands = {
+  show_events = { "CursorHold" },      -- Only when cursor stops
+  clear_events = { "InsertEnter" },    -- Only clear in insert mode
+}
+```
+
+**Aggressive (show always)**:
+```lua
+auto_commands = {
+  show_events = { "CursorMoved", "CursorMovedI", "BufEnter", "CursorHold" },
+  clear_events = {},  -- Never clear automatically
+}
+```
+
+**Balanced (recommended for most)**:
+```lua
+auto_commands = {
+  show_events = { "CursorHold" },
+  clear_events = { "InsertEnter", "BufLeave" },
+}
+```
+
 ## How It Works
 
 1. **Path Detection**: Automatically finds locale directories in your project (or uses configured path)
-2. **On CursorHold**: Scans visible lines for i18n patterns
+2. **Event Triggering**: Listens for configured events (CursorHold, CursorMoved, etc.)
 3. **Pattern Matching**: Extracts file name and key path (e.g., `common:buttons.submit`)
 4. **File Resolution**: Tries multiple locale paths until file is found
 5. **JSON Loading**: Loads and caches translation file
-6. **Virtual Text**: Displays translation as virtual text overlay
+6. **Virtual Text**: Displays translation based on display_mode (overlay or eol)
 7. **Smart Caching**: Caches both JSON data and resolved file paths
 
 ## Performance

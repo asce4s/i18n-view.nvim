@@ -37,6 +37,16 @@ M.config = {
 	max_text_length = 80, -- truncate long translations
 	cache_enabled = true,
 	default_namespace = "common", -- default namespace when not specified
+	display_mode = "overlay", -- "overlay" or "eol" (end-of-line)
+	-- Auto-command configuration
+	auto_commands = {
+		-- Events that trigger showing translations
+		show_events = { "CursorHold" }, -- Can also include: "CursorMoved", "CursorHoldI", "BufEnter", etc.
+		-- Events that trigger clearing translations
+		clear_events = { "InsertEnter", "BufLeave" }, -- Can also include: "CursorMoved", "TextChanged", etc.
+		-- File patterns to watch
+		file_patterns = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
+	},
 	-- React i18n patterns (with namespace:key format)
 	patterns = {
 		-- Standard t() function with namespace
@@ -308,7 +318,7 @@ local function get_translation_data_sync(file)
 
 	-- Resolve the file path (may try multiple locations)
 	local locale_path = resolve_file_path(file)
-	
+
 	-- Load and cache
 	local data = read_json_sync(locale_path)
 	if data and M.config.cache_enabled then
@@ -331,7 +341,7 @@ local function get_translation_data_async(file, callback)
 
 	-- Resolve the file path (may try multiple locations)
 	local locale_path = resolve_file_path(file)
-	
+
 	-- Async loading with vim.schedule for safety
 	read_json_async(locale_path, function(data)
 		if data and M.config.cache_enabled then
@@ -395,6 +405,48 @@ local function pad_string(str, target_width)
 		return str
 	end
 	return str .. string.rep(" ", target_width - current_width)
+end
+
+-- Create extmark based on display mode
+local function create_extmark(bufnr, lnum, col, virt_text, orig_width)
+	local display_mode = M.config.display_mode or "overlay"
+	
+	if display_mode == "eol" then
+		-- End-of-line mode: show translation at the end of the line
+		-- First clear any existing overlay at this position
+		pcall(function()
+			vim.api.nvim_buf_clear_namespace(bufnr, ns, lnum, lnum + 1)
+			vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, 0, {
+				virt_text = { { virt_text, "I18nOverlay" } },
+				virt_text_pos = "eol",
+				hl_mode = "combine",
+				priority = 100,
+			})
+		end)
+	else
+		-- Overlay mode: replace the translation key with the translation
+		-- First clear any existing EOL extmarks on this line
+		pcall(function()
+			vim.api.nvim_buf_clear_namespace(bufnr, ns, lnum, lnum + 1)
+		end)
+		
+		-- Match width of original text for overlay mode
+		local virt_width = str_width(virt_text)
+		if virt_width > orig_width then
+			virt_text = truncate_string(virt_text, orig_width)
+		elseif virt_width < orig_width then
+			virt_text = pad_string(virt_text, orig_width)
+		end
+		
+		pcall(function()
+			vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, col, {
+				virt_text = { { virt_text, "I18nOverlay" } },
+				virt_text_pos = "overlay",
+				hl_mode = "combine",
+				priority = 100,
+			})
+		end)
+	end
 end
 
 -- Helper to find the quote/backtick positions for overlay
@@ -687,24 +739,9 @@ local function draw_overlay(bufnr)
 							-- Get the original text width (including quotes)
 							local original_text = line:sub(quote_col + 1, quote_col + quote_width)
 							local orig_width = str_width(original_text)
-							local virt_width = str_width(virt_text)
 
-							-- Match width of original text (with quotes)
-							if virt_width > orig_width then
-								virt_text = truncate_string(virt_text, orig_width)
-							elseif virt_width < orig_width then
-								virt_text = pad_string(virt_text, orig_width)
-							end
-
-							-- Set extmark with overlay at the opening quote position
-							pcall(function()
-								vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
-									virt_text = { { virt_text, "I18nOverlay" } },
-									virt_text_pos = "overlay",
-									hl_mode = "combine",
-									priority = 100,
-								})
-							end)
+							-- Create extmark based on display mode
+							create_extmark(bufnr, lnum, quote_col, virt_text, orig_width)
 						end
 					end
 				end
@@ -739,38 +776,23 @@ local function draw_overlay(bufnr)
 							
 							-- Skip if already processed by namespace pattern
 							if not processed[pos_key] then
-								processed[pos_key] = true
-								
-								-- Prepare virtual text
-								local virt_text = M.config.prefix .. text
+							processed[pos_key] = true
+							
+							-- Prepare virtual text
+							local virt_text = M.config.prefix .. text
 
-								-- Truncate if too long globally
-								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
-									virt_text = M.config.prefix
-										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
-								end
+							-- Truncate if too long globally
+							if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+								virt_text = M.config.prefix
+									.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+							end
 
-								-- Get the original text width (including quotes)
-								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
-								local orig_width = str_width(original_text)
-								local virt_width = str_width(virt_text)
+							-- Get the original text width (including quotes)
+							local original_text = line:sub(quote_col + 1, quote_col + quote_width)
+							local orig_width = str_width(original_text)
 
-								-- Match width of original text (with quotes)
-								if virt_width > orig_width then
-									virt_text = truncate_string(virt_text, orig_width)
-								elseif virt_width < orig_width then
-									virt_text = pad_string(virt_text, orig_width)
-								end
-
-								-- Set extmark with overlay at the opening quote position
-								pcall(function()
-									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
-										virt_text = { { virt_text, "I18nOverlay" } },
-										virt_text_pos = "overlay",
-										hl_mode = "combine",
-										priority = 100,
-									})
-								end)
+							-- Create extmark based on display mode
+							create_extmark(bufnr, lnum, quote_col, virt_text, orig_width)
 							end
 						end
 					end
@@ -802,39 +824,39 @@ local function draw_overlay(bufnr)
 							local pos_key = string.format("%d:%d", lnum, quote_col)
 							
 							-- Skip if already processed
-							if not processed[pos_key] then
-								processed[pos_key] = true
-								
-								-- Prepare virtual text
-								local virt_text = M.config.prefix .. text
+		if not processed[pos_key] then
+							processed[pos_key] = true
+							
+							-- Prepare virtual text
+							local virt_text = M.config.prefix .. text
 
-								-- Truncate if too long globally
-								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
-									virt_text = M.config.prefix
-										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
-								end
+							-- Truncate if too long globally
+							if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+								virt_text = M.config.prefix
+									.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+							end
 
-								-- Get the original text width (including quotes)
-								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
-								local orig_width = str_width(original_text)
-								local virt_width = str_width(virt_text)
+							-- Get the original text width (including quotes)
+							local original_text = line:sub(quote_col + 1, quote_col + quote_width)
+							local orig_width = str_width(original_text)
+							local virt_width = str_width(virt_text)
 
-								-- Match width of original text (with quotes)
-								if virt_width > orig_width then
-									virt_text = truncate_string(virt_text, orig_width)
-								elseif virt_width < orig_width then
-									virt_text = pad_string(virt_text, orig_width)
-								end
+							-- Match width of original text (with quotes)
+							if virt_width > orig_width then
+								virt_text = truncate_string(virt_text, orig_width)
+							elseif virt_width < orig_width then
+								virt_text = pad_string(virt_text, orig_width)
+							end
 
-								-- Set extmark with overlay at the opening quote position
-								pcall(function()
-									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
-										virt_text = { { virt_text, "I18nOverlay" } },
-										virt_text_pos = "overlay",
-										hl_mode = "combine",
-										priority = 100,
-									})
-								end)
+							-- Set extmark with overlay at the opening quote position
+							pcall(function()
+								vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
+									virt_text = { { virt_text, "I18nOverlay" } },
+									virt_text_pos = "overlay",
+									hl_mode = "combine",
+									priority = 100,
+								})
+							end)
 							end
 						end
 					end
@@ -859,9 +881,9 @@ local function draw_overlay(bufnr)
 				
 				-- Get translation data (synchronous)
 				local data = get_translation_data_sync(file)
-				if data then
+			if data then
 					local text = resolve_key(data, key)
-					if type(text) == "string" then
+				if type(text) == "string" then
 						-- Find the exact quote positions to overlay in Trans component (no namespace)
 						local quote_col, quote_width = find_trans_quote_positions_no_namespace(line, key, init)
 						
@@ -872,36 +894,36 @@ local function draw_overlay(bufnr)
 							if not processed[pos_key] then
 								processed[pos_key] = true
 								
-								-- Prepare virtual text
-								local virt_text = M.config.prefix .. text
+					-- Prepare virtual text
+					local virt_text = M.config.prefix .. text
 
-								-- Truncate if too long globally
-								if M.config.max_text_length > 0 and #text > M.config.max_text_length then
-									virt_text = M.config.prefix
-										.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
-								end
+					-- Truncate if too long globally
+					if M.config.max_text_length > 0 and #text > M.config.max_text_length then
+						virt_text = M.config.prefix
+							.. truncate_string(text, M.config.max_text_length - str_width(M.config.prefix))
+					end
 
-								-- Get the original text width (including quotes)
+					-- Get the original text width (including quotes)
 								local original_text = line:sub(quote_col + 1, quote_col + quote_width)
-								local orig_width = str_width(original_text)
-								local virt_width = str_width(virt_text)
+					local orig_width = str_width(original_text)
+					local virt_width = str_width(virt_text)
 
-								-- Match width of original text (with quotes)
-								if virt_width > orig_width then
-									virt_text = truncate_string(virt_text, orig_width)
-								elseif virt_width < orig_width then
-									virt_text = pad_string(virt_text, orig_width)
-								end
+					-- Match width of original text (with quotes)
+					if virt_width > orig_width then
+						virt_text = truncate_string(virt_text, orig_width)
+					elseif virt_width < orig_width then
+						virt_text = pad_string(virt_text, orig_width)
+					end
 
-								-- Set extmark with overlay at the opening quote position
-								pcall(function()
+					-- Set extmark with overlay at the opening quote position
+					pcall(function()
 									vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, quote_col, {
-										virt_text = { { virt_text, "I18nOverlay" } },
-										virt_text_pos = "overlay",
-										hl_mode = "combine",
-										priority = 100,
-									})
-								end)
+							virt_text = { { virt_text, "I18nOverlay" } },
+							virt_text_pos = "overlay",
+							hl_mode = "combine",
+							priority = 100,
+						})
+					end)
 							end
 						end
 					end
@@ -935,24 +957,9 @@ local function draw_overlay(bufnr)
 					-- Get the original text width (including quotes)
 					local original_text = match.line:sub(match.col + 1, match.col + match.width)
 					local orig_width = str_width(original_text)
-					local virt_width = str_width(virt_text)
 
-					-- Match width of original text (with quotes)
-					if virt_width > orig_width then
-						virt_text = truncate_string(virt_text, orig_width)
-					elseif virt_width < orig_width then
-						virt_text = pad_string(virt_text, orig_width)
-					end
-
-					-- Set extmark with overlay at the opening quote position
-					pcall(function()
-						vim.api.nvim_buf_set_extmark(bufnr, ns, match.lnum, match.col, {
-							virt_text = { { virt_text, "I18nOverlay" } },
-							virt_text_pos = "overlay",
-							hl_mode = "combine",
-							priority = 100,
-						})
-					end)
+					-- Create extmark based on display mode
+					create_extmark(bufnr, match.lnum, match.col, virt_text, orig_width)
 				end
 			end
 		end
@@ -1060,15 +1067,8 @@ local function draw_overlay_with_treesitter(bufnr)
 								virt_text = pad_string(virt_text, orig_width)
 							end
 
-							-- Overlay starting at the opening quote
-							pcall(function()
-								vim.api.nvim_buf_set_extmark(bufnr, ns, start_row, start_col, {
-									virt_text = { { virt_text, "I18nOverlay" } },
-									virt_text_pos = "overlay",
-									hl_mode = "combine",
-									priority = 100,
-								})
-							end)
+							-- Create extmark based on display mode
+							create_extmark(bufnr, start_row, start_col, virt_text, orig_width)
 						end
 					end
 				end
@@ -1081,51 +1081,49 @@ end
 
 function M.attach_autocmds()
 	local group = vim.api.nvim_create_augroup("I18nView", { clear = true })
-
-	-- Show overlay on cursor hold (when cursor stops moving)
-	vim.api.nvim_create_autocmd("CursorHold", {
-		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
-		callback = function(ev)
-			if M.config.enabled then
-				draw_overlay_debounced(ev.buf)
-			end
-		end,
-	})
-
-	-- Clear in insert mode
-	vim.api.nvim_create_autocmd("InsertEnter", {
-		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
-		callback = function(ev)
-			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
-			M.last_draw = { bufnr = nil, line = nil, tick = nil }
-		end,
-	})
 	
-	-- Also clear on insert leave to prepare for next cursor hold
+	local show_events = M.config.auto_commands.show_events or { "CursorHold" }
+	local clear_events = M.config.auto_commands.clear_events or { "InsertEnter", "BufLeave" }
+	local file_patterns = M.config.auto_commands.file_patterns or { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" }
+
+	-- Create autocmds for show events
+	if #show_events > 0 then
+		vim.api.nvim_create_autocmd(show_events, {
+			group = group,
+			pattern = file_patterns,
+			callback = function(ev)
+				if M.config.enabled then
+					draw_overlay_debounced(ev.buf)
+				end
+			end,
+		})
+	end
+
+	-- Create autocmds for clear events
+	if #clear_events > 0 then
+		vim.api.nvim_create_autocmd(clear_events, {
+			group = group,
+			pattern = file_patterns,
+			callback = function(ev)
+				vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
+				M.last_draw = { bufnr = nil, line = nil, tick = nil }
+			end,
+		})
+	end
+	
+	-- Always clear on insert leave to prepare for next trigger
 	vim.api.nvim_create_autocmd("InsertLeave", {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
+		pattern = file_patterns,
 		callback = function(ev)
-			M.last_draw = { bufnr = nil, line = nil, tick = nil }
-		end,
-	})
-
-	-- Clear on buffer leave
-	vim.api.nvim_create_autocmd("BufLeave", {
-		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
-		callback = function(ev)
-			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }
 		end,
 	})
 	
-	-- Clear on buffer change (edit)
+	-- Always clear on text change
 	vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
 		group = group,
-		pattern = { "*.tsx", "*.ts", "*.jsx", "*.js", "*.vue", "*.svelte" },
+		pattern = file_patterns,
 		callback = function(ev)
 			vim.api.nvim_buf_clear_namespace(ev.buf, ns, 0, -1)
 			M.last_draw = { bufnr = nil, line = nil, tick = nil }
@@ -1205,6 +1203,7 @@ function M.status()
 		"i18n-view Status:",
 		"  Enabled: " .. tostring(M.config.enabled),
 		"  Locale: " .. M.config.locale,
+		"  Display mode: " .. M.config.display_mode,
 		"  Configured Path: " .. (M.config.path or "not set"),
 		"  Auto-detect: " .. tostring(M.config.auto_detect_path),
 		"  Cache entries: " .. cache_size,
@@ -1213,6 +1212,8 @@ function M.status()
 		"  Debounce: " .. M.config.debounce_ms .. "ms",
 		"  Max text length: " .. M.config.max_text_length,
 		"  Default namespace: " .. M.config.default_namespace,
+		"  Show events: " .. table.concat(M.config.auto_commands.show_events, ", "),
+		"  Clear events: " .. table.concat(M.config.auto_commands.clear_events, ", "),
 	}
 	
 	-- Show detected paths if available
@@ -1226,6 +1227,42 @@ function M.status()
 	end
 
 	vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO)
+end
+
+function M.toggle_display_mode()
+	if M.config.display_mode == "overlay" then
+		M.config.display_mode = "eol"
+	else
+		M.config.display_mode = "overlay"
+	end
+	
+	vim.notify("i18n-view display mode: " .. M.config.display_mode, vim.log.levels.INFO)
+	
+	-- Clear all existing overlays and refresh with new mode
+	if M.config.enabled then
+		local bufnr = vim.api.nvim_get_current_buf()
+		vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
+		M.last_draw = { bufnr = nil, line = nil, tick = nil }
+		draw_overlay_debounced(bufnr)
+	end
+end
+
+function M.set_display_mode(mode)
+	if mode ~= "overlay" and mode ~= "eol" then
+		vim.notify("i18n-view: Invalid display mode. Use 'overlay' or 'eol'", vim.log.levels.ERROR)
+		return
+	end
+	
+	M.config.display_mode = mode
+	vim.notify("i18n-view display mode: " .. mode, vim.log.levels.INFO)
+	
+	-- Clear all existing overlays and refresh with new mode
+	if M.config.enabled then
+		local bufnr = vim.api.nvim_get_current_buf()
+		vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
+		M.last_draw = { bufnr = nil, line = nil, tick = nil }
+		draw_overlay_debounced(bufnr)
+	end
 end
 
 -- ========== Setup ========== --
@@ -1256,7 +1293,24 @@ function M.setup(opts)
 
 	vim.api.nvim_create_user_command("I18nShow", M.show, { desc = "Force show i18n overlay (for testing)" })
 
+	vim.api.nvim_create_user_command("I18nDisplayMode", function(args)
+		if args.args == "" then
+			-- No argument: toggle between modes
+			M.toggle_display_mode()
+		else
+			-- Argument provided: set specific mode
+			M.set_display_mode(args.args)
+		end
+	end, {
+		nargs = "?",
+		complete = function()
+			return { "overlay", "eol" }
+		end,
+		desc = "Toggle or set display mode (overlay/eol)",
+	})
+
 	log_debug("i18n-view initialized with locale: " .. M.config.locale)
 end
 
 return M
+
