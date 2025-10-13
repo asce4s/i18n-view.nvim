@@ -1,6 +1,5 @@
 # i18n-view.nvim
 
-[![GitHub release](https://img.shields.io/github/release/asce4s/i18n-view.nvim.svg)](https://github.com/asce4s/i18n-view.nvim/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <a href="https://dotfyle.com/plugins/asce4s/i18n-view.nvim">
   <img src="https://dotfyle.com/plugins/asce4s/i18n-view.nvim/shield" />
