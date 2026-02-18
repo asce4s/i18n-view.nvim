@@ -49,79 +49,51 @@ M.config = {
 	},
 	-- React i18n patterns (with namespace:key format)
 	patterns = {
-		-- Standard t() function with namespace
-		"t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- t('file:key') - allows numbers in keys
-		"t%(`([%w_-]+):([%w%.%d_-]+)`", -- t(`file:key`)
+		-- Standard t() calls
+		"t%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"t%s*%(`([%w_-]+):([%w%.%d_-]+)`",
 		
-		-- i18n object methods with namespace
-		"i18n%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- i18n.t('file:key')
-		"i18n%.t%(`([%w_-]+):([%w%.%d_-]+)`", -- i18n.t(`file:key`)
-		
-		-- i18next object methods with namespace
-		"i18next%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- i18next.t('file:key')
-		"i18next%.t%(`([%w_-]+):([%w%.%d_-]+)`", -- i18next.t(`file:key`)
-		
-		-- JSX expressions with namespace
-		"{%s*t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- {t('file:key')}
-		"{%s*t%(`([%w_-]+):([%w%.%d_-]+)`", -- {t(`file:key`)}
-		
+		-- i18n.t() and i18next.t()
+		"i18n%w*%.t%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"i18n%w*%.t%s*%(`([%w_-]+):([%w%.%d_-]+)`",
+
 		-- Vue i18n patterns with namespace
-		"%$t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- $t('file:key')
-		"%$t%(`([%w_-]+):([%w%.%d_-]+)`", -- $t(`file:key`)
-		"%$tc%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- $tc('file:key') - pluralization
-		"%$tc%(`([%w_-]+):([%w%.%d_-]+)`", -- $tc(`file:key`)
+		"%$t%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"%$t%s*%(`([%w_-]+):([%w%.%d_-]+)`",
+		"%$tc%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"%$tc%s*%(`([%w_-]+):([%w%.%d_-]+)`",
 		
 		-- Svelte i18n patterns with namespace
-		"{%$_%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]", -- {$_('file:key')}
-		"{%$_%(`([%w_-]+):([%w%.%d_-]+)`", -- {$_(`file:key`)}
-		
-		-- Translation functions with options object (extract key before comma)
-		"t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- t('file:key', {...})
-		"t%(`([%w_-]+):([%w%.%d_-]+)`%s*,", -- t(`file:key`, {...})
-		"i18n%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- i18n.t('file:key', {...})
-		"i18next%.t%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%s*,", -- i18next.t('file:key', {...})
+		"%$_%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"%$_%s*%(`([%w_-]+):([%w%.%d_-]+)`",
 		
 		-- Gettext-style with namespace (underscore function)
-		"_%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]%)", -- _('file:key')
-		"_%(`([%w_-]+):([%w%.%d_-]+)`%)", -- _(`file:key`)
+		"_%s*%(['\"]([%w_-]+):([%w%.%d_-]+)['\"]",
+		"_%s*%(`([%w_-]+):([%w%.%d_-]+)`",
 	},
 	-- Patterns without namespace (use default_namespace)
 	patterns_no_namespace = {
-		-- Standard t() function without namespace
-		"t%(['\"]([%w%.%d_-]+)['\"]%)", -- t('key')
-		"t%(`([%w%.%d_-]+)`%)", -- t(`key`)
+		-- Standard t() calls
+		"t%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"t%s*%(`([%w%.%d_-]+)`",
 		
-		-- i18n object methods without namespace
-		"i18n%.t%(['\"]([%w%.%d_-]+)['\"]%)", -- i18n.t('key')
-		"i18n%.t%(`([%w%.%d_-]+)`%)", -- i18n.t(`key`)
-		
-		-- i18next object methods without namespace
-		"i18next%.t%(['\"]([%w%.%d_-]+)['\"]%)", -- i18next.t('key')
-		"i18next%.t%(`([%w%.%d_-]+)`%)", -- i18next.t(`key`)
-		
-		-- JSX expressions without namespace
-		"{%s*t%(['\"]([%w%.%d_-]+)['\"]%)%s*}", -- {t('key')}
-		"{%s*t%(`([%w%.%d_-]+)`%)%s*}", -- {t(`key`)}
-		
+		-- i18n.t() and i18next.t()
+		"i18n%w*%.t%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"i18n%w*%.t%s*%(`([%w%.%d_-]+)`",
+
 		-- Vue i18n patterns without namespace
-		"%$t%(['\"]([%w%.%d_-]+)['\"]%)", -- $t('key')
-		"%$t%(`([%w%.%d_-]+)`%)", -- $t(`key`)
-		"%$tc%(['\"]([%w%.%d_-]+)['\"]", -- $tc('key', count)
-		"%$tc%(`([%w%.%d_-]+)`", -- $tc(`key`, count)
+		"%$t%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"%$t%s*%(`([%w%.%d_-]+)`",
+		"%$tc%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"%$tc%s*%(`([%w%.%d_-]+)`",
 		
 		-- Svelte i18n patterns without namespace
-		"{%$_%(['\"]([%w%.%d_-]+)['\"]%)%s*}", -- {$_('key')}
-		"{%$_%(`([%w%.%d_-]+)`%)%s*}", -- {$_(`key`)}
-		
-		-- Translation with options (extract key before comma)
-		"t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- t('key', {...})
-		"t%(`([%w%.%d_-]+)`%s*,", -- t(`key`, {...})
-		"i18n%.t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- i18n.t('key', {...})
-		"i18next%.t%(['\"]([%w%.%d_-]+)['\"]%s*,", -- i18next.t('key', {...})
+		"%$_%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"%$_%s*%(`([%w%.%d_-]+)`",
 		
 		-- Gettext-style without namespace (underscore function)
-		"_%(['\"]([%w%.%d_-]+)['\"]%)", -- _('key')
-		"_%(`([%w%.%d_-]+)`%)", -- _(`key`)
+		"_%s*%(['\"]([%w%.%d_-]+)['\"]",
+		"_%s*%(`([%w%.%d_-]+)`",
 	},
 	-- Trans component patterns (JSX)
 	trans_patterns = {
@@ -137,7 +109,7 @@ M.config = {
 -- Cache for loaded JSON files
 M.cache = {}
 M.timer = nil
-M.last_draw = { bufnr = nil, line = nil, tick = nil } -- Track last draw to avoid redundant redraws
+M.last_draw = { bufnr = nil, start_line = nil, end_line = nil, tick = nil } -- Track last draw to avoid redundant redraws
 M.detected_paths = nil -- Cache for detected locale paths
 M.resolved_file_paths = {} -- Cache for resolved file paths
 
@@ -413,9 +385,7 @@ local function create_extmark(bufnr, lnum, col, virt_text, orig_width)
 	
 	if display_mode == "eol" then
 		-- End-of-line mode: show translation at the end of the line
-		-- First clear any existing overlay at this position
 		pcall(function()
-			vim.api.nvim_buf_clear_namespace(bufnr, ns, lnum, lnum + 1)
 			vim.api.nvim_buf_set_extmark(bufnr, ns, lnum, 0, {
 				virt_text = { { virt_text, "I18nOverlay" } },
 				virt_text_pos = "eol",
@@ -425,10 +395,6 @@ local function create_extmark(bufnr, lnum, col, virt_text, orig_width)
 		end)
 	else
 		-- Overlay mode: replace the translation key with the translation
-		-- First clear any existing EOL extmarks on this line
-		pcall(function()
-			vim.api.nvim_buf_clear_namespace(bufnr, ns, lnum, lnum + 1)
-		end)
 		
 		-- Match width of original text for overlay mode
 		local virt_width = str_width(virt_text)
@@ -675,28 +641,29 @@ local function draw_overlay(bufnr)
 	if not M.config.enabled then
 		return
 	end
-	
-	-- Get current cursor position and buffer change tick
-	local cursor_line = vim.api.nvim_win_get_cursor(0)[1]
-	local changedtick = vim.api.nvim_buf_get_var(bufnr, "changedtick")
-	
-	-- Skip if we've already drawn for this exact position and buffer state
-	if M.last_draw.bufnr == bufnr 
-		and M.last_draw.line == cursor_line 
-		and M.last_draw.tick == changedtick then
-		return
-	end
-	
-	-- Update last draw info
-	M.last_draw.bufnr = bufnr
-	M.last_draw.line = cursor_line
-	M.last_draw.tick = changedtick
-	
-	vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
 
 	-- Only process visible lines for performance
 	local start_line = vim.fn.line("w0") - 1
 	local end_line = vim.fn.line("w$")
+	local changedtick = vim.api.nvim_buf_get_var(bufnr, "changedtick")
+
+	-- Skip if we've already drawn for this exact window view and buffer state
+	if
+		M.last_draw.bufnr == bufnr
+		and M.last_draw.start_line == start_line
+		and M.last_draw.end_line == end_line
+		and M.last_draw.tick == changedtick
+	then
+		return
+	end
+
+	-- Update last draw info
+	M.last_draw.bufnr = bufnr
+	M.last_draw.start_line = start_line
+	M.last_draw.end_line = end_line
+	M.last_draw.tick = changedtick
+
+	vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
 
 	local lines = vim.api.nvim_buf_get_lines(bufnr, start_line, end_line, false)
 	local processed = {} -- Track processed positions to avoid duplicates
@@ -705,6 +672,15 @@ local function draw_overlay(bufnr)
 	for i, line in ipairs(lines) do
 		local lnum = start_line + i - 1
 
+		-- Quick check to see if the line contains any potential i18n triggers
+		if
+			line:find("t%s*%(")
+			or line:find("i18n")
+			or line:find("%$t")
+			or line:find("%$_")
+			or line:find("i18nKey")
+			or line:find("_%(")
+		then
 		-- Try all configured patterns (with namespace)
 		for _, pattern in ipairs(M.config.patterns) do
 			local init = 1
@@ -932,7 +908,9 @@ local function draw_overlay(bufnr)
 				init = match_end + 1
 			end
 		end
-	end
+
+		end -- end triggers check
+	end -- end line loop
 	
 	-- Then, handle multi-line patterns
 	local multiline_matches = find_multiline_keys(bufnr, start_line, end_line)
@@ -973,7 +951,7 @@ local function draw_overlay_debounced(bufnr)
 	end
 
 	M.timer = vim.defer_fn(function()
-		draw_overlay(bufnr)
+		draw_overlay_with_treesitter(bufnr)
 		M.timer = nil
 	end, M.config.debounce_ms)
 end
@@ -981,10 +959,34 @@ end
 -- ========== Treesitter Integration ========== --
 
 local function draw_overlay_with_treesitter(bufnr)
-	vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
 	if not M.config.enabled then
 		return
 	end
+
+	-- For Treesitter, we check visibility but also want to avoid redundant processing
+	-- Since Treesitter processes the whole buffer, we still check changedtick
+	-- but we also check visible lines because redrawing extmarks is expensive
+	local start_line = vim.fn.line("w0") - 1
+	local end_line = vim.fn.line("w$")
+	local changedtick = vim.api.nvim_buf_get_var(bufnr, "changedtick")
+
+	-- Skip if we've already drawn for this exact window view and buffer state
+	if
+		M.last_draw.bufnr == bufnr
+		and M.last_draw.start_line == start_line
+		and M.last_draw.end_line == end_line
+		and M.last_draw.tick == changedtick
+	then
+		return
+	end
+
+	-- Update last draw info
+	M.last_draw.bufnr = bufnr
+	M.last_draw.start_line = start_line
+	M.last_draw.end_line = end_line
+	M.last_draw.tick = changedtick
+
+	vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
 
 	-- Check if treesitter is available
 	local has_parser, parser = pcall(vim.treesitter.get_parser, bufnr)
@@ -996,6 +998,7 @@ local function draw_overlay_with_treesitter(bufnr)
 
 	local lang = parser:lang()
 	if not (lang == "typescript" or lang == "tsx" or lang == "javascript" or lang == "jsx") then
+		draw_overlay(bufnr)
 		return
 	end
 
@@ -1008,17 +1011,29 @@ local function draw_overlay_with_treesitter(bufnr)
 
 	local root = trees[1]:root()
 
-	-- Query for t() function calls
+	-- Query for i18n function calls and Trans components
 	local query_string = [[
     (call_expression
       function: [
-        (identifier) @func
+        (identifier) @func (#match? @func "^\\$?t|\\$tc|\\$_|_$")
         (member_expression
           object: (identifier)
-          property: (property_identifier) @method)
+          property: (property_identifier) @method (#match? @method "^t$"))
       ]
       arguments: (arguments
         (string) @key))
+
+    (jsx_self_closing_element
+      name: (identifier) @name (#eq? @name "Trans")
+      attribute: (jsx_attribute
+        name: (property_identifier) @attr_name (#eq? @attr_name "i18nKey")
+        value: (string) @key))
+
+    (jsx_opening_element
+      name: (identifier) @name (#eq? @name "Trans")
+      attribute: (jsx_attribute
+        name: (property_identifier) @attr_name (#eq? @attr_name "i18nKey")
+        value: (string) @key))
   ]]
 
 	local ok, query = pcall(vim.treesitter.query.parse, lang, query_string)
@@ -1041,7 +1056,13 @@ local function draw_overlay_with_treesitter(bufnr)
 
 				-- Parse file:key format
 				local file, key = text:match("^([%w_-]+):([%w%._-]+)$")
-				if file and key then
+				if not file then
+					-- If no colon, use default namespace and entire text as key
+					file = M.config.default_namespace
+					key = text
+				end
+
+				if file and key and key ~= "" then
 					local data = get_translation_data_sync(file)
 					if data then
 						local translation = resolve_key(data, key)
